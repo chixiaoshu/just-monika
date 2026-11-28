@@ -4,6 +4,7 @@ import { C, F } from "../theme";
 import { clamp01, rnd } from "../lib/anim";
 import { OwnedStamp, VBuck } from "./Basics";
 import { LineBust, LineExpr, LineWho } from "./LineArt";
+import { genSrc, hasGen } from "../genAssets";
 
 /* ------------------------------------------------------------ backgrounds */
 export const Paper: React.FC<{ tint?: string; lines?: boolean }> = ({ tint = "#fbf6f1", lines = true }) => (
@@ -166,6 +167,9 @@ const TILE_BG: Record<TileId, string> = {
 
 /** Generic bust silhouette for collab skins we don't depict. */
 const Silhouette: React.FC<{ id: TileId }> = ({ id }) => {
+  if (hasGen(`tile_${id}`)) {
+    return <Img src={genSrc(`tile_${id}`)} style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "86%", objectFit: "cover", objectPosition: "50% 0%" }} />;
+  }
   const hair = id === "miku" ? "M 30 70 C 10 120, 6 190, 18 236 L 38 236 C 34 180, 38 120, 52 86 Z M 170 70 C 190 120, 194 190, 182 236 L 162 236 C 166 180, 162 120, 148 86 Z" : id === "kafka" ? "M 46 70 C 36 110, 40 150, 52 176 L 64 160 Z M 154 70 C 164 110, 160 150, 148 176 L 136 160 Z" : "M 44 74 C 34 104, 36 132, 48 150 L 58 136 Z M 156 74 C 166 104, 164 132, 152 150 L 142 136 Z";
   return (
     <svg viewBox="0 0 200 240" style={{ position: "absolute", left: "8%", top: "8%", width: "84%", height: "92%" }}>

@@ -10,6 +10,8 @@
  * `color` (0..1) fades the spot colours in.
  */
 import React from "react";
+import { Img } from "remotion";
+import { genSrc, hasGen } from "../genAssets";
 
 export type LineWho = "monika" | "sayori" | "yuri" | "natsuki";
 export type LineExpr = "smile" | "open" | "shy" | "pout" | "closed" | "creepy";
@@ -428,6 +430,64 @@ const Accessories: React.FC<{ pen: Pen; who: LineWho; color: number; accent: str
   );
 };
 
+/* ------------------------------------------- generated (raster) line art */
+const MaskLayer: React.FC<{ src: string; color: string }> = ({ src, color }) => (
+  <div
+    style={{
+      position: "absolute",
+      inset: 0,
+      background: color,
+      WebkitMaskImage: `url(${src})`,
+      maskImage: `url(${src})`,
+      WebkitMaskSize: "100% 100%",
+      maskSize: "100% 100%",
+      WebkitMaskRepeat: "no-repeat",
+      maskRepeat: "no-repeat",
+    }}
+  />
+);
+
+const HIDDEN: React.CSSProperties = { position: "absolute", left: 0, top: 0, width: 1, height: 1, opacity: 0 };
+
+/** Picks which generated image (if any) stands in for this pose/expression. */
+function rasterName(who: LineWho, expr: LineExpr): string | null {
+  if (who === "monika" && expr === "creepy") return hasGen("line_monika_creepy") ? "monika_creepy" : null;
+  if (who === "monika" && expr === "closed" && hasGen("line_monika_closed")) return "monika_closed";
+  return hasGen(`line_${who}`) ? who : null;
+}
+
+const RasterBust: React.FC<{
+  name: string;
+  height: number;
+  draw: number;
+  color: number;
+  ink: string;
+  paper: string;
+  breathe: number;
+  glow?: string;
+  style?: React.CSSProperties;
+}> = ({ name, height, draw, color, ink, paper, breathe, glow, style }) => {
+  const line = genSrc(`line_${name}`);
+  const fill = genSrc(`fill_${name}`);
+  const reveal = draw >= 1 ? undefined : `linear-gradient(172deg, #000 ${draw * 135 - 35}%, transparent ${draw * 135 - 8}%)`;
+  const transparentPaper = /rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)|transparent/.test(paper);
+  return (
+    <div style={{ position: "relative", width: height * 0.75, height, ...style }}>
+      {/* hidden <Img>s make Remotion wait until the mask images are loaded */}
+      <Img src={line} style={HIDDEN} />
+      <Img src={fill} style={HIDDEN} />
+      <div style={{ position: "absolute", inset: 0, transform: `translateY(${breathe}px)`, WebkitMaskImage: reveal, maskImage: reveal }}>
+        {!transparentPaper && <MaskLayer src={fill} color={paper} />}
+        <Img
+          src={genSrc(`spot_${name}`)}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: color, filter: glow ? `drop-shadow(0 0 10px ${glow})` : undefined }}
+        />
+        <MaskLayer src={line} color={ink} />
+      </div>
+    </div>
+  );
+};
+
 /* ------------------------------------------------------------- composite */
 export const LineBust: React.FC<{
   who: LineWho;
@@ -450,6 +510,13 @@ export const LineBust: React.FC<{
   const isBlink = blink && e !== "creepy" && draw >= 1 && (frame + seed * 2) % 110 < 4;
   const accent = SPOT[who].accent;
   const creepy = e === "creepy";
+
+  const raster = rasterName(who, e);
+  if (raster) {
+    // generated art: blink by swapping to the closed-eyes image when there is one
+    const blinkName = isBlink && who === "monika" && raster === "monika" && hasGen("line_monika_closed") ? "monika_closed" : raster;
+    return <RasterBust name={blinkName} height={height} draw={draw} color={color} ink={ink} paper={paper} breathe={breathe * 0.5} glow={creepy ? SPOT[who].iris[1] : undefined} style={style} />;
+  }
 
   return (
     <svg width={(height * 600) / 800} height={height} viewBox="0 0 600 800" style={{ overflow: "visible", ...style }}>

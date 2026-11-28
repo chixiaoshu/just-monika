@@ -7,6 +7,8 @@
  * eyes, tiny pupils with a soft green glow, and a smile that never changes.
  */
 import React from "react";
+import { Img } from "remotion";
+import { genSrc, hasGen } from "../genAssets";
 
 export type CharId = "monika" | "sayori" | "yuri" | "natsuki";
 export type Expr = "smile" | "open" | "pout" | "shy" | "creepy" | "closed" | "wink" | "sad";
@@ -408,6 +410,14 @@ export const Chibi: React.FC<{
   const p = pose ?? DEFAULT_POSE[who];
   const seedOff = { monika: 0, sayori: 23, yuri: 47, natsuki: 71 }[who];
   const bob = Math.sin((frame + seedOff) / 9) * 2.5;
+  if (hasGen(`chibi_${who}`)) {
+    return (
+      <Img
+        src={genSrc(`chibi_${who}`)}
+        style={{ width: (height * 240) / 340, height, objectFit: "contain", objectPosition: "50% 100%", transform: `translateY(${bob}px)`, ...style }}
+      />
+    );
+  }
   const sway = Math.sin((frame + seedOff) / 14) * 4;
   const creepy = e === "creepy";
   const blinking = blink && !creepy && (frame + seedOff * 3) % 96 < 4;

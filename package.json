@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "assets": "python3 scripts/prepare_assets.py",
+    "gen": "python3 scripts/prepare_generated.py",
     "audio": "tsx scripts/build-audio.ts",
     "studio": "npm run audio && remotion studio src/index.ts",
     "still": "remotion still src/index.ts Main",

@@ -31,6 +31,7 @@ npm run render          # 先生成配乐，再渲染 out/just-monika.mp4（1920
 npm run studio          # 在浏览器里预览、逐帧拖动、改文案
 npm run audio           # 只重新生成配乐 public/audio/soundtrack.wav
 npm run assets          # 用 assets/source/ 里的截图重新裁切 public/img/
+npm run gen             # 处理 assets/generated/ 里的 AI 生成图，替换对应的代码绘图（见 docs/image-generation.md）
 node scripts/stills.mjs out/stills 560 2700   # 批量导出某几帧做检查
 ```
 
@@ -42,6 +43,7 @@ Remotion 第一次渲染时会自动下载 Chrome Headless Shell。已经装好�
 - `src/scenes/Act1-5.tsx`：五幕的画面。
 - `src/components/LineArt.tsx`：手写 SVG 的四人线稿，局部上色（莫妮卡的绿眼睛和红领结、纱世里的红蝴蝶结、优里的紫发卡、夏树的红 X 发夹），带线条描出来的动画和「阴影遮眼 + 发光瞳孔」的表情。
 - `src/components/Chibi.tsx`：Q 版小人，只在「删除」一幕出现，作为被销毁时的画面。
+- `docs/image-generation.md`：想用 AI 生成图替换代码绘图时的出图清单，包括文件名、尺寸、提示词和参考图。放进 `assets/generated/` 后运行 `npm run gen` 就会自动替换，没放的图继续用代码绘制。
 - `src/components/TextBox.tsx`：视觉小说对话框，有三种样式：普通 / 故障 / 莫妮卡。
 - `scripts/build-audio.ts` + `scripts/audio/synth.ts`：纯代码合成的原创配乐和音效，包括主旋律、磁带停转、无人机低音、八音盒版主题、打字音。没有用任何现成的音乐。
 
