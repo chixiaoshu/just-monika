@@ -1,0 +1,33 @@
+{
+  "name": "just-monika",
+  "version": "1.0.0",
+  "private": true,
+  "description": "心跳退款部！—— 现实版 DDLC：一场被莫妮卡接管的退款事故（Remotion 视频工程）",
+  "type": "module",
+  "scripts": {
+    "assets": "python3 scripts/prepare_assets.py",
+    "audio": "tsx scripts/build-audio.ts",
+    "studio": "npm run audio && remotion studio src/index.ts",
+    "still": "remotion still src/index.ts Main",
+    "render": "npm run audio && remotion render src/index.ts Main out/just-monika.mp4",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/caveat": "5.3.0",
+    "@fontsource/fredoka": "5.3.0",
+    "@fontsource/jetbrains-mono": "5.3.0",
+    "@fontsource/lxgw-wenkai": "5.3.0",
+    "@fontsource/noto-sans-sc": "5.3.1",
+    "@fontsource/zcool-kuaile": "5.3.0",
+    "@remotion/cli": "4.0.547",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.547"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "19.1.8",
+    "tsx": "4.23.15",
+    "typescript": "5.8.3"
+  }
+}
