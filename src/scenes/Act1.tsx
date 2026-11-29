@@ -1,12 +1,13 @@
 import React from "react";
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { COLD, COLD_TYPED, PURCHASE, SHOP, TITLE, revealSchedule } from "../timeline";
+import { AbsoluteFill, Img, interpolate, spring, staticFile } from "remotion";
+import { COLD, COLD_TYPED, RENDER_FPS, RENDER_FRAMES_PER_TICK, PURCHASE, SHOP, TITLE, revealSchedule } from "../timeline";
 import { C, F } from "../theme";
-import { backOut, clamp01, easeInOut, easeOut, fade, kf, kf2, prog, rnd, stepped } from "../lib/anim";
+import { backOut, clamp01, easeInOut, easeOut, fade, kf, kf2, prog, rnd, stepped, useTimelineFrame } from "../lib/anim";
 import { Cursor, Particles, PixelBlocks, Vignette, VBuck, Wallet } from "../components/Basics";
 import { Glitch, splitShadow } from "../components/Glitch";
 import { LineBust } from "../components/LineArt";
-import { CARD, ClubLineup, Paper, ShopBackground, ShopCard, ShopHeader } from "../components/Shared";
+import { ext07Path } from "../genAssets";
+import { CARD, CLUB_MEMBERS, ClubLineup, Paper, ShopBackground, ShopCard, ShopHeader, Turntable } from "../components/Shared";
 
 /* =============================================================== cold open */
 const Typed: React.FC<{ text: string; at: number; cps: number; frame: number; style?: React.CSSProperties; caret?: boolean }> = ({
@@ -34,7 +35,7 @@ const Typed: React.FC<{ text: string; at: number; cps: number; frame: number; st
 };
 
 export const ColdOpen: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   const out = 1 - prog(frame, COLD.fadeOut, 20);
   const flash = frame >= COLD.flash && frame < COLD.flash + COLD.flashLen;
   return (
@@ -59,7 +60,7 @@ export const ColdOpen: React.FC = () => {
       </AbsoluteFill>
       {flash && (
         <AbsoluteFill style={{ background: "#2a0006", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ position: "absolute", opacity: 0.9, transform: `translateX(${rnd(`cof${frame}`, -30, 30)}px)` }}>
+          <div style={{ position: "absolute", opacity: 0.9, transform: `translateX(${rnd(`cof${Math.floor(frame)}`, -30, 30)}px)` }}>
             <LineBust who="monika" height={1100} expr="creepy" ink="#ffd6dc" paper="#2a0006" blink={false} />
           </div>
           <div style={{ fontFamily: F.hand, fontSize: 210, color: "#ff2a3d", textShadow: splitShadow(10), transform: "rotate(-4deg)" }}>Just Monika</div>
@@ -72,34 +73,55 @@ export const ColdOpen: React.FC = () => {
 
 /* =================================================================== title */
 const TITLE_CHARS = Array.from("心跳退款部！");
+const TITLE_CAST = [
+  { who: "sayori", enters: 14 },
+  { who: "monika", enters: 4 },
+  { who: "yuri", enters: 24 },
+  { who: "natsuki", enters: 34 },
+];
 
 export const Title: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const frame = useTimelineFrame();
   const glitching = frame >= TITLE.glitch && frame < TITLE.glitch + TITLE.glitchLen;
   const wipe = prog(frame, TITLE.wipe, 20, easeInOut);
-  const drawFor = (i: number) => prog(frame, 4 + i * 10, 70, easeOut);
+  const draw = (start: number) => prog(frame, start, 70, easeOut);
+  const hasFullCast = TITLE_CAST.every(({ who }) => ext07Path(`title-${who}.png`));
 
   const content = (
     <AbsoluteFill>
       <Paper />
       <Particles frame={frame} kind="hearts" count={16} opacity={0.5} seed="title" />
-      {/* the club, drawn line by line */}
-      <div style={{ position: "absolute", left: 0, right: 0, top: 330, display: "flex", justifyContent: "center" }}>
-        <ClubLineup
-          frame={frame}
-          height={700}
-          draw={{ sayori: drawFor(1), monika: drawFor(0), yuri: drawFor(2), natsuki: drawFor(3) }}
-          color={prog(frame, 60, 30)}
-          hidden={glitching ? ["sayori", "yuri", "natsuki"] : []}
-          expr={glitching ? { monika: "creepy" } : {}}
-        />
-      </div>
+      {hasFullCast ? <div style={{ position: "absolute", left: 48, right: 48, top: 387, bottom: 45, display: "grid", gridTemplateColumns: "repeat(4, 1fr)" }}>
+        {TITLE_CAST.map(({ who, enters }, index) => {
+          if (glitching && who !== "monika") return null;
+          const arrival = draw(enters);
+          return (
+            <Img key={who} src={staticFile(`img/ext07/title-${who}.png`)} style={{
+              gridColumn: index + 1, gridRow: 1, justifySelf: "center",
+              width: "100%", height: 648, objectFit: "contain", objectPosition: "center bottom",
+              opacity: clamp01(arrival * 1.6),
+              transform: `translateY(${(1 - arrival) * 65}px)`,
+              filter: glitching ? "brightness(0.73) saturate(1.15)" : undefined,
+            }} />
+          );
+        })}
+      </div> : (
+        <div style={{ position: "absolute", left: 0, right: 0, top: 330, display: "flex", justifyContent: "center" }}>
+          <ClubLineup
+            frame={frame}
+            height={700}
+            draw={{ sayori: draw(14), monika: draw(4), yuri: draw(24), natsuki: draw(34) }}
+            color={prog(frame, 60, 30)}
+            hidden={glitching ? ["sayori", "yuri", "natsuki"] : []}
+            expr={glitching ? { monika: "creepy" } : {}}
+          />
+        </div>
+      )}
       <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(251,246,241,0.95) 0%, rgba(251,246,241,0.7) 26%, rgba(251,246,241,0) 40%)" }} />
       {/* logo */}
       <div style={{ position: "absolute", left: 0, right: 0, top: 54, display: "flex", justifyContent: "center", gap: 6 }}>
         {(glitching ? Array.from("Just Monika") : TITLE_CHARS).map((ch, i) => {
-          const sp = spring({ frame: frame - TITLE.dropIn - i * 4, fps, config: { damping: 9, stiffness: 140 } });
+          const sp = spring({ frame: (frame - TITLE.dropIn - i * 4) * RENDER_FRAMES_PER_TICK, fps: RENDER_FPS, config: { damping: 9, stiffness: 140 } });
           return (
             <span
               key={i}
@@ -159,10 +181,9 @@ export const Title: React.FC = () => {
 
 /* ==================================================================== shop */
 export const Shop: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const inM = spring({ frame: frame - SHOP.cardsIn, fps, config: { damping: 14 } });
-  const inB = spring({ frame: frame - SHOP.cardsIn - 6, fps, config: { damping: 14 } });
+  const frame = useTimelineFrame();
+  const inM = spring({ frame: (frame - SHOP.cardsIn) * RENDER_FRAMES_PER_TICK, fps: RENDER_FPS, config: { damping: 14 } });
+  const inB = spring({ frame: (frame - SHOP.cardsIn - 6) * RENDER_FRAMES_PER_TICK, fps: RENDER_FPS, config: { damping: 14 } });
   const focusM = kf(frame, [[SHOP.focusMonika, 0], [SHOP.focusMonika + 10, 1], [SHOP.focusBundle, 1], [SHOP.focusBundle + 10, 0]]);
   const focusB = kf(frame, [[SHOP.focusBundle, 0], [SHOP.focusBundle + 10, 1], [SHOP.reunite, 1], [SHOP.reunite + 12, 0]]);
   const chip = fade(frame, SHOP.calcChip, 8, SHOP.focusBundle, 8);
@@ -334,7 +355,7 @@ const CheckoutModal: React.FC<{ frame: number }> = ({ frame }) => {
           </svg>
           <div style={{ marginTop: 26, fontWeight: 900, fontSize: 56, color: "#2b2230", letterSpacing: 6 }}>支付成功</div>
           <div style={{ marginTop: 16, fontSize: 28, color: "#6f6575" }}>2,400 V币 · ¥91.87</div>
-          <div style={{ marginTop: 10, fontSize: 24, color: "#9b93a0", fontFamily: F.mono }}>订单号 A26112817••••••••</div>
+          <div style={{ marginTop: 10, fontSize: 24, color: "#6f6575" }}>交易画面重现</div>
         </div>
       )}
     </div>
@@ -348,9 +369,22 @@ export const HappyEnd: React.FC<{ frame: number; t: number }> = ({ frame, t }) =
     <AbsoluteFill style={{ opacity: a }}>
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 40%, rgba(255,226,240,0.96), rgba(255,170,212,0.94))" }} />
       <AbsoluteFill style={{ backgroundImage: "repeating-linear-gradient(135deg, rgba(255,255,255,0.25) 0 18px, transparent 18px 44px)" }} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: 224, display: "flex", justifyContent: "center", transform: `scale(${0.92 + 0.08 * easeOut(a)})` }}>
-        <ClubLineup frame={frame} height={600} gap={-56} expr={{ yuri: "smile", natsuki: "smile" }} />
-      </div>
+      {CLUB_MEMBERS.map((who, index) => {
+        const arrive = prog(t, index * 3, 16, easeOut);
+        return (
+          <div key={who} style={{
+            position: "absolute", left: 226 + 368 * index, top: 243, width: 350, height: 568,
+            border: "4px solid #fff5fb", borderRadius: 30, overflow: "hidden",
+            background: "linear-gradient(165deg,#fff5f9,#f590c2)", boxShadow: "0 12px 24px rgba(116,41,85,0.22)",
+            opacity: arrive, transform: `translateY(${(1 - arrive) * 32}px)`,
+          }}>
+            <Turntable who={who} frame={t} style={{ position: "absolute", left: -57, top: 8, width: 464, height: 600 }} />
+            <div style={{ position: "absolute", bottom: 0, width: "100%", padding: "10px 0", textAlign: "center", background: "rgba(112,33,79,0.83)", color: "#fff", fontFamily: F.ui, fontSize: 30, fontWeight: 900 }}>
+              {["莫妮卡", "纱世里", "优里", "夏树"][index]}
+            </div>
+          </div>
+        );
+      })}
       <div style={{ position: "absolute", left: 0, right: 0, top: 70, textAlign: "center", fontFamily: F.cute, fontSize: 104, color: "#fff", WebkitTextStroke: "8px #ff5fae", paintOrder: "stroke fill", textShadow: "0 8px 0 #d9468f" }}>
         ～ 全员 Happy Ending ～
       </div>
@@ -361,7 +395,7 @@ export const HappyEnd: React.FC<{ frame: number; t: number }> = ({ frame, t }) =
 };
 
 export const Purchase: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   const modalIn = prog(frame, PURCHASE.modalIn, 16, easeOut);
   const modalOut = prog(frame, PURCHASE.modalOut, 16, easeInOut);
   const modalVis = modalIn * (1 - modalOut);

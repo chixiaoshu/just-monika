@@ -1,10 +1,11 @@
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Img, interpolate, staticFile } from "remotion";
 import { ERROR, VERIFY } from "../timeline";
 import { C, F } from "../theme";
-import { clamp01, easeOut, fade, prog, rnd, stepped } from "../lib/anim";
+import { clamp01, easeOut, fade, prog, rnd, stepped, useTimelineFrame } from "../lib/anim";
 import { Particles, PixelBlocks, Scanlines, Vignette } from "../components/Basics";
 import { Glitch, splitShadow } from "../components/Glitch";
+import { ext07Path } from "../genAssets";
 import { LineBust } from "../components/LineArt";
 
 export const ERROR_TEXT = "UE::IoStore::SignatureError: [EIoErrorCode::SignatureError, (Pak is invalid)]";
@@ -46,7 +47,9 @@ export const ErrorDialog: React.FC<{ frame: number; message?: string; split?: nu
     >
       {message}
     </div>
-    <div style={{ position: "absolute", left: 54, bottom: 40, fontFamily: F.mono, fontSize: 30, color: "#8e8592" }}>ESP-INST-</div>
+    <div style={{ position: "absolute", left: 54, bottom: 46, fontSize: 24, color: "#c9a6ad" }}>
+      {message === ERROR_TEXT ? "报错画面重现" : "片尾彩蛋"}
+    </div>
     <div
       style={{
         position: "absolute",
@@ -76,7 +79,7 @@ const CodeRain: React.FC<{ frame: number; opacity: number }> = ({ frame, opacity
     const x = rnd(`cr${i}`, -200, 1500);
     rows.push(
       <div key={i} style={{ position: "absolute", left: x, top: y, fontFamily: F.mono, fontSize: 22, color: i % 5 === 0 ? "#ff6a7a" : "#ff2a3d", whiteSpace: "nowrap", opacity: rnd(`cro${i}`, 0.25, 0.7) }}>
-        {i % 3 === 0 ? "UE::IoStore::SignatureError" : i % 3 === 1 ? "[EIoErrorCode::SignatureError]" : "(Pak is invalid)  ESP-INST-"}
+        {i % 3 === 0 ? "UE::IoStore::SignatureError" : i % 3 === 1 ? "[EIoErrorCode::SignatureError]" : "(Pak is invalid)"}
       </div>,
     );
   }
@@ -84,7 +87,7 @@ const CodeRain: React.FC<{ frame: number; opacity: number }> = ({ frame, opacity
 };
 
 export const ErrorScene: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   const hit = frame >= ERROR.hit;
   const since = frame - ERROR.hit;
   const spike = (at: number, len = 7) => (frame >= at && frame < at + len ? 1 - (frame - at) / len : 0);
@@ -143,25 +146,21 @@ const FILES = (() => {
   }
   return out;
 })();
-const CHR_INDEX = Math.round(FILES.length * VERIFY.chrLine);
-
 export const Verify: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   const p = interpolate(frame, [VERIFY.scanStart, VERIFY.scanEnd], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const done = frame >= VERIFY.done;
   const panelIn = prog(frame, 0, 18, easeOut);
   const dim = prog(frame, VERIFY.dim, 26);
   const idx = Math.floor(p * FILES.length);
   const visible = 9;
-  const rows: { name: string; chr: boolean }[] = [];
-  for (let i = Math.max(0, idx - visible + 1); i <= Math.min(idx, FILES.length - 1); i++) {
-    if (i === CHR_INDEX) rows.push({ name: "FortniteGame/Content/Characters/monika.chr", chr: true });
-    else rows.push({ name: FILES[i], chr: false });
-  }
+  const rows = FILES.slice(Math.max(0, idx - visible + 1), idx + 1);
 
   // Monika, drawn line by line out of the dark
   const mDraw = prog(frame, VERIFY.dim + 6, 80, (t) => t);
   const creepy = frame >= VERIFY.dim + 104;
+  const portraitImage = ext07Path("monika-chair-style.png");
+  const portrait = portraitImage ? prog(frame, VERIFY.dim + 100, 26) : 0;
   const g = 0.04 + (frame >= VERIFY.dim && frame < VERIFY.dim + 8 ? 0.7 : 0);
 
   const launcher = (
@@ -189,7 +188,7 @@ export const Verify: React.FC = () => {
           <span>设置</span>
         </div>
         <div style={{ flex: 1, padding: "40px 50px", color: "#eee" }}>
-          <div style={{ fontSize: 26, color: "#8d8d99" }}>堡垒之夜 › 管理</div>
+          <div style={{ fontSize: 26, color: "#a5a5b3" }}>堡垒之夜 › 管理　·　验证画面重现</div>
           <div style={{ fontWeight: 900, fontSize: 50, marginTop: 6 }}>{done ? "验证完成" : "正在验证文件…"}</div>
           <div style={{ marginTop: 24, height: 18, borderRadius: 9, background: "#2a2a31", overflow: "hidden" }}>
             <div style={{ width: `${p * 100}%`, height: "100%", background: done ? C.owned : "#2f6ff0" }} />
@@ -205,12 +204,11 @@ export const Verify: React.FC = () => {
                   fontFamily: F.mono,
                   fontSize: 22,
                   lineHeight: "34px",
-                  color: r.chr ? "#ff8fc8" : "#8b8b97",
-                  textShadow: r.chr ? splitShadow(1.5) : "none",
+                  color: "#8b8b97",
                 }}
               >
-                <span>{r.name}</span>
-                <span style={{ color: r.chr ? "#ff8fc8" : "#3ddc6a" }}>✓ 正常</span>
+                <span>{r}</span>
+                <span style={{ color: "#3ddc6a" }}>✓ 正常</span>
               </div>
             ))}
           </div>
@@ -250,9 +248,21 @@ export const Verify: React.FC = () => {
       {dim > 0 && (
         <AbsoluteFill style={{ opacity: dim, background: "radial-gradient(ellipse at 50% 40%, #2c0610 0%, #0a0104 65%)" }}>
           <Particles frame={frame} kind="embers" count={20} seed="vm" opacity={0.5} />
-          <div style={{ position: "absolute", left: 0, right: 0, top: -40, display: "flex", justifyContent: "center" }}>
+          <div style={{ position: "absolute", left: 0, right: 0, top: -40, display: "flex", justifyContent: "center", opacity: 1 - portrait }}>
             <LineBust who="monika" height={1060} frame={frame} draw={mDraw} color={prog(frame, VERIFY.dim + 60, 30)} expr={creepy ? "creepy" : "smile"} ink="#ffdfe5" paper="#1a0309" />
           </div>
+          {portraitImage && portrait > 0 && (
+            <Img src={staticFile(portraitImage)} style={{
+              position: "absolute", left: 565, top: 59, width: 790,
+              opacity: portrait, transform: `scale(${1 + 0.042 * prog(frame, VERIFY.dim + 100, 100, (t) => t)})`,
+              transformOrigin: "50% 39%",
+            }} />
+          )}
+          {frame < VERIFY.dim + 39 && (
+            <div style={{ position: "absolute", left: 120, top: 615, fontFamily: F.mono, color: "#ff9bb6", fontSize: 37, textShadow: splitShadow(4), opacity: fade(frame, VERIFY.dim, 5, VERIFY.dim + 31, 8) }}>
+              &gt; monika.chr
+            </div>
+          )}
           <AbsoluteFill style={{ background: "linear-gradient(180deg, transparent 55%, rgba(10,1,4,0.9) 80%)" }} />
           <Scanlines frame={frame} opacity={0.22} />
         </AbsoluteFill>

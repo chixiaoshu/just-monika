@@ -9,6 +9,8 @@
  */
 
 export const FPS = 30;
+export const RENDER_FPS = 60;
+export const RENDER_FRAMES_PER_TICK = RENDER_FPS / FPS;
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
 
@@ -147,6 +149,7 @@ export const REGRET = {
   circle: 396,
   ledgerOut: 446,
   launcherIn: 452,
+  launchHover: 498,
   launchClick: 512,
 };
 
@@ -162,7 +165,6 @@ export const VERIFY = {
   panelIn: 0,
   scanStart: 44,
   scanEnd: 234,
-  chrLine: 0.71, // progress fraction at which monika.chr scrolls by
   done: 238,
   dim: 372,
 };
@@ -182,6 +184,7 @@ export const STRUGGLE = {
 };
 
 export const DELETION = {
+  confirmHover: 38,
   confirmClick: 54,
   lockerIn: 76,
   del: [118, 200, 282] as const,
@@ -294,7 +297,7 @@ export const SCENES: SceneDef[] = [
       { at: REGRET.row4, sfx: "pen", gain: 0.5 },
       { at: REGRET.circle, sfx: "pen", gain: 0.8, pitch: -4 },
       { at: REGRET.launcherIn, sfx: "whoosh", gain: 0.4 },
-      { at: REGRET.launchClick - 14, sfx: "hover", gain: 0.5 },
+      { at: REGRET.launchHover, sfx: "hover", gain: 0.5 },
       { at: REGRET.launchClick, sfx: "click", gain: 0.9 },
       { at: REGRET.launchClick + 2, sfx: "launch", gain: 0.6 },
     ],
@@ -321,7 +324,7 @@ export const SCENES: SceneDef[] = [
     lines: [
       { at: 10, speaker: "me", style: "glitch", text: "去启动器里验证一下文件……", until: 200 },
       { at: VERIFY.done + 4, speaker: "me", style: "glitch", text: "验证完成：未发现任何问题。" },
-      { at: VERIFY.done + 76, speaker: "me", style: "glitch", text: "文件没坏。可它，就是打不开。" },
+      { at: VERIFY.done + 76, speaker: "me", style: "glitch", text: "验证说没问题。可刚刚就是打不开。" },
       {
         at: VERIFY.dim + 8,
         speaker: "monika",
@@ -344,11 +347,11 @@ export const SCENES: SceneDef[] = [
     duration: 500,
     chapter: { at: 12, num: "ACT 4", title: "亲手删除" },
     lines: [
-      { at: 14, speaker: "me", text: "Epic 的规矩比 Steam 严多了：V币，不退现金。" },
-      { at: STRUGGLE.menuIn, speaker: "me", text: "……那还有什么办法？" },
-      { at: STRUGGLE.hover1 + 14, speaker: "me", text: "冻结银行卡？预授权失败，钱就不扣了吧……" },
-      { at: STRUGGLE.hover2 + 10, speaker: "me", text: "或者，用跨区账单去申诉？" },
-      { at: STRUGGLE.driftStart, speaker: "me", text: "……只剩这一个选项了。", cps: 14 },
+      { at: 14, speaker: "me", text: "我想退掉这笔充值。" },
+      { at: STRUGGLE.menuIn, speaker: "me", text: "……还能怎么办？" },
+      { at: STRUGGLE.cons1, speaker: "me", text: "已预付，冻卡也拦不住。" },
+      { at: STRUGGLE.cons2, speaker: "me", text: "估计得等十天半个月。" },
+      { at: STRUGGLE.driftStart, speaker: "me", text: "算了，取消三人同捆包。", cps: 14 },
     ],
     cues: [
       { at: 4, sfx: "whoosh", gain: 0.35 },
@@ -376,7 +379,7 @@ export const SCENES: SceneDef[] = [
       { at: DELETION.refund - 2, speaker: "me", text: "……对不起。", cps: 9 },
     ],
     cues: [
-      { at: DELETION.confirmClick - 16, sfx: "hover", gain: 0.5 },
+      { at: DELETION.confirmHover, sfx: "hover", gain: 0.5 },
       { at: DELETION.confirmClick, sfx: "click", gain: 0.9 },
       { at: DELETION.lockerIn, sfx: "whoosh", gain: 0.35 },
       { at: DELETION.del[0], sfx: "delete", gain: 0.85 },
@@ -390,8 +393,8 @@ export const SCENES: SceneDef[] = [
     duration: 330,
     chapter: { at: 10, num: "ACT 5", title: "Just Monika" },
     lines: [
-      { at: 30, speaker: "me", text: "钱没退成，文件坏过一次，三位部员被我亲手删掉了。" },
-      { at: AFTER.locker + 10, speaker: "me", text: "仓库里，只剩她安安静静地留到了最后。" },
+      { at: 30, speaker: "me", text: "现金没退回来，三位部员被我亲手删掉了。" },
+      { at: AFTER.locker + 10, speaker: "me", text: "文学部里，只剩她安安静静地留到了最后。" },
     ],
     cues: [
       { at: AFTER.rows[0], sfx: "thud", gain: 0.5 },
@@ -546,8 +549,8 @@ export const SPEAKER_NAME: Record<Speaker, string> = {
 
 /** Cold-open captions typed on screen (also drive key ticks in the audio). */
 export const COLD_TYPED = [
-  { at: COLD.line1, text: "本片根据真实事件改编", cps: 12 },
-  { at: COLD.line2, text: "所有金额、报错与余额变化，均真实发生。", cps: 15 },
+  { at: COLD.line1, text: "根据真实经历改编", cps: 12 },
+  { at: COLD.line2, text: "非官方同人作品 · 部分画面为剧情演绎", cps: 15 },
 ];
 
 export const JM_COLS = 4;

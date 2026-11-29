@@ -3,17 +3,17 @@
 > 现实版 DDLC：一场被莫妮卡接管的退款事故
 > 非官方同人二创，用代码（[Remotion](https://www.remotion.dev/)）做的约 3 分钟短片。
 
-一次《堡垒之夜》联动的冲动消费：本来零元购就能单买莫妮卡，结果为了不把文学部拆开，花 ¥91.87 把四个人全买了。想退款的那一刻，游戏报 `UE::IoStore::SignatureError … (Pak is invalid)`，验证文件却显示一切正常。最后钱没退成，另外三位部员被亲手删除，只剩莫妮卡。所有金额、报错、余额变化都按真实经过还原。
+一次《堡垒之夜》联动的冲动消费：原本可以用已有 V 币单买莫妮卡。为了让文学部到齐，又花 ¥91.87 充值。想退款时，游戏报 `UE::IoStore::SignatureError … (Pak is invalid)`，启动器的文件验证却显示无异常。最后退回 1,800 V 币，现金没退成，文学部只剩莫妮卡。片中的界面重现与角色对白包含剧情演绎。
 
 ## 结构
 
 | 幕 | 场景 | 内容 |
 |---|---|---|
-| 序 | coldOpen / title | 「本片根据真实事件改编」→ 线稿画出四位部员 → 一帧闪过的 Just Monika |
+| 序 | coldOpen / title | 「根据真实经历改编」→ 全彩四人依次亮相 → 故障画面短暂只留下莫妮卡 |
 | ACT 1 全员团圆 | shop / purchase | 1,400 V币够单买莫妮卡 → 不想拆散文学部 → PayPro Global 实付 ¥91.87 充 2,400 → 四人全部「已拥有」→ 余额 800 → 全员 Happy Ending |
 | ACT 2 理智回笼 | regret | 画面褪色 → 银行扣款通知 → 小账本（下周生活费）→ 决定退掉三人同捆包 → 启动游戏 |
-| ACT 3 莫妮卡的警告 | error / verify | 红色「错误」弹窗 + `ESP-INST-` → 启动器验证 100%「未发现任何问题」（文件列表里闪过 `monika.chr`）→ 黑暗中线稿莫妮卡一笔笔画出来：「我检查过了哦」 |
-| ACT 4 亲手删除 | struggle / deletion | Steam vs Epic 退款规则 → 冻结银行卡、跨区申诉两个选项被划掉 → 光标自己移到「取消三人同捆包」→ 纱世里、优里、夏树碎成像素 → 退回 1,800，余额 2,600 |
+| ACT 3 莫妮卡的警告 | error / verify | 启动报错 → 验证显示未发现异常 → `monika.chr` 串台 → 线稿莫妮卡从黑暗中现身 |
+| ACT 4 亲手删除 | struggle / deletion | 想过冻结银行卡、发邮件 → 放弃退现金 → 点击「取消三人同捆包」→ 纱世里、优里、夏树碎成像素 → 退回 1,800，余额 2,600 |
 | ACT 5 Just Monika | aftermath / room / justMonika / credits | 结算页 → 莫妮卡的教室 → 满屏 Just Monika. → 真实截图 → 彩蛋报错 `(You are valid ♥)` |
 
 ## 渲染
@@ -21,8 +21,8 @@
 需要 Node 18+ 和 Python 3（带 Pillow，只在重新生成素材时用到）。
 
 ```bash
-npm install
-npm run render          # 先生成配乐，再渲染 out/just-monika.mp4（1920×1080，30fps）
+npm ci
+npm run render          # 先生成配乐，再渲染 out/just-monika.mp4（1920×1080，60fps）
 ```
 
 其它命令：
@@ -32,10 +32,22 @@ npm run studio          # 在浏览器里预览、逐帧拖动、改文案
 npm run audio           # 只重新生成配乐 public/audio/soundtrack.wav
 npm run assets          # 用 assets/source/ 里的截图重新裁切 public/img/
 npm run gen             # 处理 assets/generated/ 里的 AI 生成图，替换对应的代码绘图（见 docs/image-generation.md）
-node scripts/stills.mjs out/stills 560 2700   # 批量导出某几帧做检查
+node scripts/stills.mjs out/stills 1120 5400  # 按 60fps 输出帧号导出画面
 ```
 
 Remotion 第一次渲染时会自动下载 Chrome Headless Shell。已经装好的话可以用 `REMOTION_BROWSER=/path/to/chrome-headless-shell npm run render` 指定。
+
+### 本地 EXT-07 素材
+
+克隆后可直接用上面的命令渲染。工程会使用仓库现有的截图、线稿和 Q 版素材。渲染时如果检测到本地替换素材，则在对应镜头使用替换素材。
+
+有额外的转台、简中商城截图、教室图、文学部合照和 Q 版贴纸时，把它们放在 `assets/ext07/`。可用 `--import-from` 从同一目录按原始文件名导入，文件名见 `scripts/prepare_ext07.py`。转台处理需要 FFmpeg 和 `libvpx-vp9`。转换结果写入 `public/img/ext07/`。
+
+```bash
+uv run --no-project --with pillow python scripts/prepare_ext07.py
+```
+
+如果有片头四人 RGBA 拼图和故障段肖像，可分别放在 `assets/generated/ext07-title-club.png` 和 `assets/generated/ext07-monika-chair-style.png`。只处理片头时可加 `--title-only`。这批本地输入及其导出文件保存在 Git 忽略的目录。
 
 ## 代码在哪
 
@@ -49,6 +61,7 @@ Remotion 第一次渲染时会自动下载 Chrome Headless Shell。已经装好�
 
 ## 素材与声明
 
-- `assets/source/`：商城截图、Epic 推文截图、两张海报（第二张的订单号已经打码，只保留前 9 位）。
+- `assets/source/`：原版商城、Epic 宣传截图与事后海报。EXT-07 取用事后海报的单人裁图。
+- `assets/ext07/`：简中商城、完整教室画面、文学部合照、Q 版贴纸源、三张储物柜头像和四段角色透明转台。转台用于购物及储物柜镜头，三个 Q 版角色用于像素删除。
 - 恐怖元素控制在 T 级，只用暗红闪屏、画面故障、刘海阴影里发光的眼睛，没有血腥或原作里的过激桥段。
 - Doki Doki Literature Club! © Team Salvato；Fortnite、Epic Games © Epic Games。本项目与以上公司无关，仅供个人纪念与交流。

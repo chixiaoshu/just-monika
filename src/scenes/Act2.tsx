@@ -1,10 +1,14 @@
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { AbsoluteFill, interpolate } from "remotion";
 import { PURCHASE, REGRET } from "../timeline";
 import { F } from "../theme";
-import { clamp01, easeInOut, easeOut, fade, kf2, prog } from "../lib/anim";
+import { clamp01, easeInOut, easeOut, fade, kf2, prog, useTimelineFrame } from "../lib/anim";
 import { Cursor, Vignette, Wallet } from "../components/Basics";
 import { HappyEnd } from "./Act1";
+
+const LAUNCHER_LEFT = 410;
+const LAUNCHER_TOP = 230;
+const LAUNCH_BUTTON = { left: 411, top: 289, width: 330, height: 96 };
 
 const LedgerRow: React.FC<{ frame: number; at: number; children: React.ReactNode; y: number; size?: number; color?: string }> = ({ frame, at, children, y, size = 46, color = "#2a2230" }) => {
   const p = prog(frame, at, 22, (t) => t);
@@ -61,7 +65,7 @@ const Week: React.FC<{ frame: number; at: number }> = ({ frame, at }) => {
 };
 
 export const Regret: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   // freeze the happy end and drain it
   const drain = prog(frame, 0, 34, easeInOut);
   const freezeOut = 1 - prog(frame, 40, 30, easeInOut);
@@ -73,8 +77,8 @@ export const Regret: React.FC = () => {
   const circle = prog(frame, REGRET.circle, 18, (t) => t);
   const [cx, cy] = kf2(frame, [
     [REGRET.launcherIn, 1500, 980],
-    [REGRET.launchClick - 22, 1500, 980],
-    [REGRET.launchClick - 4, 1236, 560],
+    [REGRET.launchHover - 18, 1500, 980],
+    [REGRET.launchHover, LAUNCHER_LEFT + LAUNCH_BUTTON.left + LAUNCH_BUTTON.width * 0.72, LAUNCHER_TOP + LAUNCH_BUTTON.top + LAUNCH_BUTTON.height / 2],
   ]);
   const launching = frame >= REGRET.launchClick;
 
@@ -172,8 +176,8 @@ export const Regret: React.FC = () => {
         <div
           style={{
             position: "absolute",
-            left: 410,
-            top: 230 + (1 - launcherIn) * 50,
+            left: LAUNCHER_LEFT,
+            top: LAUNCHER_TOP + (1 - launcherIn) * 50,
             width: 1100,
             height: 460,
             borderRadius: 24,
@@ -199,9 +203,8 @@ export const Regret: React.FC = () => {
             <div style={{ fontSize: 26, color: "#8d8d99", marginTop: 8 }}>已安装 · 最新版本</div>
             <div
               style={{
-                marginTop: 70,
-                width: 330,
-                height: 96,
+                position: "absolute",
+                ...LAUNCH_BUTTON,
                 borderRadius: 14,
                 background: launching ? "#25466e" : "#2f6ff0",
                 display: "flex",
