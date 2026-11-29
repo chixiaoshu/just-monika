@@ -1,10 +1,11 @@
 import React from "react";
-import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Img, interpolate, staticFile } from "remotion";
 import { AFTER, CREDITS, JM, JM_COLS, jmEntries } from "../timeline";
 import { C, F } from "../theme";
-import { backOut, clamp01, easeInOut, easeOut, fade, prog, rnd, stepped } from "../lib/anim";
+import { backOut, clamp01, easeInOut, easeOut, fade, prog, rnd, stepped, useTimelineFrame } from "../lib/anim";
 import { Particles, PixelBlocks, Scanlines, Vignette, VBuck } from "../components/Basics";
 import { Glitch, splitShadow } from "../components/Glitch";
+import { ext07Path } from "../genAssets";
 import { LineBust } from "../components/LineArt";
 import { LockerTile } from "../components/Shared";
 import { ErrorDialog } from "./Act3";
@@ -23,7 +24,7 @@ const ResultRow: React.FC<{ frame: number; at: number; label: string; value: Rea
 };
 
 export const Aftermath: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   const lockerIn = fade(frame, AFTER.locker, 16);
   const W = 190;
   const H = 228;
@@ -37,7 +38,7 @@ export const Aftermath: React.FC = () => {
           <span style={{ fontFamily: F.round, fontSize: 30, color: "#ff9fc8", letterSpacing: 6 }}>RESULT</span>
         </div>
         <ResultRow frame={frame} at={AFTER.rows[0]} label="实付金额" value="¥91.87" note="退不回来了" noteColor="#ff6b80" />
-        <ResultRow frame={frame} at={AFTER.rows[1]} label="游戏文件" value="损坏 ×1" note="验证结果：无异常" />
+        <ResultRow frame={frame} at={AFTER.rows[1]} label="游戏启动" value="报错" note="验证结果：无异常" />
         <ResultRow
           frame={frame}
           at={AFTER.rows[2]}
@@ -64,15 +65,17 @@ export const Aftermath: React.FC = () => {
       </div>
       {lockerIn > 0 && (
         <div style={{ position: "absolute", left: 1090, top: 150, width: 760, opacity: lockerIn, transform: `translateY(${(1 - lockerIn) * 20}px)` }}>
-          <div style={{ fontFamily: F.ui, fontWeight: 900, fontSize: 34, color: "#fff", letterSpacing: 4, marginBottom: 18 }}>储物柜</div>
+          <div style={{ fontFamily: F.ui, fontWeight: 900, fontSize: 34, color: "#fff", letterSpacing: 4, marginBottom: 18 }}>储物柜 · 文学部</div>
           <div style={{ position: "relative", height: 2 * H + 30 }}>
             <LockerTile id="monika" x={0} y={0} w={W} h={H} style={{ boxShadow: `0 0 ${20 + Math.sin(frame / 10) * 8}px rgba(255,140,190,0.6)` }} />
             <LockerTile id="sayori" x={W + 16} y={0} w={W - 20} h={H} empty />
             <LockerTile id="yuri" x={2 * W + 12} y={0} w={W - 20} h={H} empty />
             <LockerTile id="natsuki" x={3 * W + 8} y={0} w={W - 20} h={H} empty />
-            <LockerTile id="miku" x={0} y={H + 26} w={W} h={H} />
-            <LockerTile id="kafka" x={W + 16} y={H + 26} w={W} h={H} />
-            <LockerTile id="perlica" x={2 * W + 32} y={H + 26} w={W} h={H} />
+            <AbsoluteFill style={{ opacity: 0.5 }}>
+              <LockerTile id="miku" x={0} y={H + 26} w={W - 22} h={H - 30} />
+              <LockerTile id="kafka" x={W + 16} y={H + 26} w={W - 22} h={H - 30} />
+              <LockerTile id="perlica" x={2 * W + 32} y={H + 26} w={W - 22} h={H - 30} />
+            </AbsoluteFill>
           </div>
         </div>
       )}
@@ -83,7 +86,7 @@ export const Aftermath: React.FC = () => {
 
 /* ================================================================== room */
 export const Room: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   const fadeIn = prog(frame, 0, 50, easeInOut);
   const scale = interpolate(frame, [0, 540], [1.0, 1.12]);
   const flicker = 0.94 + 0.06 * Math.sin(frame / 7) * Math.sin(frame / 13);
@@ -102,7 +105,7 @@ export const Room: React.FC = () => {
       <AbsoluteFill style={{ opacity: fadeIn * (1 - end * 0.6) }}>
         <Glitch amount={g} frame={frame} seed="room">
           <AbsoluteFill style={{ transform: `scale(${scale})`, transformOrigin: "47% 36%" }}>
-            <Img src={staticFile("img/classroom.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover", filter: `brightness(${flicker}) saturate(1.05)` }} />
+            <Img src={staticFile(ext07Path("classroom.webp") ?? "img/classroom.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover", filter: `brightness(${flicker}) saturate(1.05)` }} />
             {twinkles}
           </AbsoluteFill>
         </Glitch>
@@ -118,7 +121,7 @@ export const Room: React.FC = () => {
 const ENTRIES = jmEntries();
 
 export const JustMonika: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   const final = frame >= JM.final;
   if (final) {
     const t = frame - JM.final;
@@ -141,7 +144,7 @@ export const JustMonika: React.FC = () => {
       {ENTRIES.filter((e) => frame >= e.frame).map((e, i) => {
         const age = frame - e.frame;
         const chars = Math.min(12, Math.floor(age * 2.4) + 1);
-        const jit = rnd(`jm${i}${stepped(frame, 3)}`) > 0.93 ? rnd(`jmx${i}${frame}`, -10, 10) : 0;
+        const jit = rnd(`jm${i}${stepped(frame, 3)}`) > 0.93 ? rnd(`jmx${i}${stepped(frame, 3)}`, -10, 10) : 0;
         return (
           <div
             key={i}
@@ -201,12 +204,14 @@ const Polaroid: React.FC<{ src: string; w: number; h: number; x: number; y: numb
 };
 
 export const Credits: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   const card = fade(frame, 0, 16, CREDITS.polaroids - 10, 14);
   const pol = fade(frame, CREDITS.polaroids, 10, CREDITS.stinger - 2, 6);
   const sting = frame >= CREDITS.stinger && frame < CREDITS.stinger + CREDITS.stingerLen;
   const outro = frame >= CREDITS.stinger + CREDITS.stingerLen;
   const endFade = prog(frame, 340, 20);
+  const classroom = ext07Path("classroom.webp") ?? "img/classroom.jpg";
+  const clubPhoto = ext07Path("club-photo.webp");
 
   return (
     <AbsoluteFill style={{ background: "linear-gradient(180deg,#1a0a12,#0c0508)" }}>
@@ -227,18 +232,18 @@ export const Credits: React.FC = () => {
       )}
       {pol > 0 && (
         <AbsoluteFill style={{ opacity: pol }}>
-          <div style={{ position: "absolute", left: 0, right: 0, top: 46, textAlign: "center", fontFamily: F.vn, fontSize: 48, color: "#ffe2ee", letterSpacing: 6 }}>以上，均为真实事件。</div>
-          <Polaroid src="img/shop_full.jpg" w={430} h={200} x={70} y={250} rot={-5} caption="当晚的商城" at={CREDITS.polaroids + 6} frame={frame} />
-          <Polaroid src="img/classroom.jpg" w={420} h={236} x={560} y={430} rot={4} caption="“她依然在”" at={CREDITS.polaroids + 18} frame={frame} />
-          <Polaroid src="img/poster.jpg" w={300} h={400} x={1050} y={170} rot={-3} caption="事后做的海报" at={CREDITS.polaroids + 30} frame={frame} pos="50% 30%" />
-          <Polaroid src="img/poster2.jpg" w={300} h={375} x={1440} y={250} rot={5} caption="（订单号已打码）" at={CREDITS.polaroids + 42} frame={frame} />
+          <div style={{ position: "absolute", left: 0, right: 0, top: 46, textAlign: "center", fontFamily: F.vn, fontSize: 48, color: "#ffe2ee", letterSpacing: 6 }}>那天，文学部到齐过。</div>
+          <Polaroid src={ext07Path("shop-zh.jpg") ?? "img/shop_full.jpg"} w={490} h={190} x={65} y={240} rot={-5} caption="堡垒之夜商城" at={CREDITS.polaroids + 6} frame={frame} />
+          <Polaroid src={clubPhoto ?? classroom} w={481} h={270} x={544} y={420} rot={4} caption={clubPhoto ? "文学部合照" : "教室里的莫妮卡"} at={CREDITS.polaroids + 18} frame={frame} />
+          <Polaroid src={ext07Path("poster-portrait.jpg") ?? "img/poster.jpg"} w={280} h={420} x={1080} y={165} rot={-3} caption="事后做的海报" at={CREDITS.polaroids + 30} frame={frame} />
+          {clubPhoto && <Polaroid src={classroom} w={420} h={236} x={1380} y={410} rot={5} caption="教室里的莫妮卡" at={CREDITS.polaroids + 42} frame={frame} />}
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 40, textAlign: "center", fontFamily: F.ui, fontSize: 24, color: "rgba(255,220,235,0.55)", letterSpacing: 2 }}>
-            非官方同人二创 ｜ Doki Doki Literature Club! © Team Salvato ｜ Fortnite © Epic Games ｜ 线稿与 Q 版人物为代码绘制
+            非官方同人二创 ｜ Doki Doki Literature Club! © Team Salvato ｜ Fortnite © Epic Games
           </div>
         </AbsoluteFill>
       )}
       {sting && (
-        <Glitch amount={0.4 + 0.4 * (frame % 5 === 0 ? 1 : 0)} frame={frame} seed="sting">
+        <Glitch amount={0.4 + 0.4 * (Math.floor(frame) % 5 === 0 ? 1 : 0)} frame={frame} seed="sting">
           <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, #2a050b 0%, #0b0204 70%)" }}>
             <ErrorDialog frame={frame} message="UE::IoStore::SignatureError: [EIoErrorCode::JustMonika, (You are valid ♥)]" split={3} />
             <PixelBlocks frame={frame} amount={0.6} seed="st" />

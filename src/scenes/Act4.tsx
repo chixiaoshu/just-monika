@@ -1,16 +1,17 @@
 import React from "react";
-import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Img, interpolate, staticFile } from "remotion";
 import { DELETION, STRUGGLE } from "../timeline";
 import { C, F } from "../theme";
-import { backOut, clamp01, easeInOut, easeOut, fade, kf2, prog, rnd, stepped } from "../lib/anim";
+import { backOut, clamp01, easeInOut, easeOut, fade, kf2, prog, rnd, stepped, useTimelineFrame } from "../lib/anim";
 import { Cursor, Scanlines, Vignette, Wallet } from "../components/Basics";
 import { splitShadow } from "../components/Glitch";
+import { ext07Path } from "../genAssets";
+import { Chibi } from "../components/Chibi";
 import { LineBust } from "../components/LineArt";
-import { Chibi, CharId } from "../components/Chibi";
-import { LockerTile } from "../components/Shared";
+import { ClubMember, LockerTile } from "../components/Shared";
 
 /* ============================================================== struggle */
-const PolicyCard: React.FC<{ x: number; title: string; sub: string; lines: string[]; ok: boolean; frame: number; stampAt?: number }> = ({ x, title, sub, lines, ok, frame, stampAt }) => (
+const RefundCard: React.FC<{ x: number; title: string; sub: string; lines: string[]; frame: number; stampAt?: number }> = ({ x, title, sub, lines, frame, stampAt }) => (
   <div
     style={{
       position: "absolute",
@@ -19,8 +20,8 @@ const PolicyCard: React.FC<{ x: number; title: string; sub: string; lines: strin
       width: 640,
       height: 500,
       borderRadius: 24,
-      background: ok ? "linear-gradient(160deg,#1e2a3a,#152030)" : "linear-gradient(160deg,#2a1622,#1b0e16)",
-      border: `2px solid ${ok ? "#3d5a7a" : "#6a2a44"}`,
+      background: stampAt === undefined ? "linear-gradient(160deg,#1e2a3a,#152030)" : "linear-gradient(160deg,#2a1622,#1b0e16)",
+      border: `2px solid ${stampAt === undefined ? "#3d5a7a" : "#6a2a44"}`,
       padding: "40px 46px",
       fontFamily: F.ui,
       color: "#eee",
@@ -32,10 +33,7 @@ const PolicyCard: React.FC<{ x: number; title: string; sub: string; lines: strin
     <div style={{ fontSize: 26, color: "#9aa", marginTop: 4 }}>{sub}</div>
     <div style={{ marginTop: 40, display: "flex", flexDirection: "column", gap: 18 }}>
       {lines.map((l) => (
-        <div key={l} style={{ fontSize: 36, display: "flex", gap: 14, alignItems: "center" }}>
-          <span style={{ color: ok ? "#5be38a" : "#ff5a6e", fontWeight: 900 }}>{ok ? "✓" : "✗"}</span>
-          {l}
-        </div>
+        <div key={l} style={{ fontSize: 36 }}>{l}</div>
       ))}
     </div>
     {stampAt !== undefined && frame >= stampAt && (
@@ -56,7 +54,7 @@ const PolicyCard: React.FC<{ x: number; title: string; sub: string; lines: strin
           background: "rgba(255,30,60,0.08)",
         }}
       >
-        不可退款
+        想退款
       </div>
     )}
   </div>
@@ -105,7 +103,7 @@ const Choice: React.FC<{ y: number; text: string; hover: boolean; struck: number
   );
 };
 
-const Consequence: React.FC<{ y: number; at: number; frame: number; text: string; out: number }> = ({ y, at, frame, text, out }) => {
+const Thought: React.FC<{ y: number; at: number; frame: number; text: string; out: number; detail?: string }> = ({ y, at, frame, text, out, detail }) => {
   if (frame < at) return null;
   const s = backOut(prog(frame, at, 10, (t) => t));
   return (
@@ -114,6 +112,7 @@ const Consequence: React.FC<{ y: number; at: number; frame: number; text: string
         position: "absolute",
         left: 1490,
         top: y,
+        width: 350,
         padding: "12px 22px",
         borderRadius: 12,
         background: "rgba(60,0,10,0.92)",
@@ -122,22 +121,22 @@ const Consequence: React.FC<{ y: number; at: number; frame: number; text: string
         fontFamily: F.ui,
         fontWeight: 900,
         fontSize: 30,
-        whiteSpace: "nowrap",
         transform: `scale(${s}) translateX(${(1 - s) * 30}px)`,
         transformOrigin: "left center",
         opacity: 1 - out,
         boxShadow: "0 0 24px rgba(255,30,60,0.4)",
       }}
     >
-      ⚠ {text}
+      {text}
+      {detail && <div style={{ fontSize: 25, marginTop: 5, color: "#d8a6b8" }}>{detail}</div>}
     </div>
   );
 };
 
 export const Struggle: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   const S = STRUGGLE;
-  const policy = fade(frame, 0, 14, S.menuIn - 20, 18);
+  const opening = fade(frame, 0, 14, S.menuIn - 20, 18);
   const menu = fade(frame, S.menuIn, 14);
   const c1 = prog(frame, S.strike1 + 10, 14);
   const c2 = prog(frame, S.strike2 + 10, 14);
@@ -164,21 +163,20 @@ export const Struggle: React.FC = () => {
           <LineBust who="monika" height={1300} frame={frame} ink="#ff9fc0" paper="rgba(0,0,0,0)" color={1} />
         </div>
       )}
-      {policy > 0 && (
-        <AbsoluteFill style={{ opacity: policy, transform: `translateY(${(1 - policy) * -30}px)` }}>
-          <PolicyCard x={260} title="Steam" sub="（大致规则）" lines={["购买 14 天内", "游玩不足 2 小时", "→ 可申请退款"]} ok frame={frame} />
-          <PolicyCard x={1020} title="Epic · V币" sub="（大致规则）" lines={["已充值的 V币", "→ 不退现金"]} ok={false} frame={frame} stampAt={S.stamp} />
+      {opening > 0 && (
+        <AbsoluteFill style={{ opacity: opening, transform: `translateY(${(1 - opening) * -30}px)` }}>
+          <RefundCard x={260} title="现金实付" sub="本次充值" lines={["购入 2,400 V币", "支出 ¥91.87"]} frame={frame} />
+          <RefundCard x={1020} title="怎么办？" sub="我当时的念头" lines={["想把这笔充值退掉"]} frame={frame} stampAt={S.stamp} />
         </AbsoluteFill>
       )}
       {menu > 0 && (
         <AbsoluteFill style={{ opacity: menu }}>
-          <Choice y={230} text="冻结银行卡，让预授权扣款失败" hover={frame >= S.hover1 && frame < S.strike1 + 10} struck={prog(frame, S.strike1, 8)} collapse={c1} frame={frame} />
-          <Choice y={y2} text="用跨区账单发起申诉" hover={frame >= S.hover2 && frame < S.strike2 + 10} struck={prog(frame, S.strike2, 8)} collapse={c2} frame={frame} />
+          <div style={{ position: "absolute", left: 460, top: 136, color: "#f4c5db", fontFamily: F.vn, fontSize: 30 }}>我当时想到的办法</div>
+          <Choice y={230} text="冻结银行卡" hover={frame >= S.hover1 && frame < S.strike1 + 10} struck={prog(frame, S.strike1, 8)} collapse={c1} frame={frame} />
+          <Choice y={y2} text="发邮件问退款" hover={frame >= S.hover2 && frame < S.strike2 + 10} struck={prog(frame, S.strike2, 8)} collapse={c2} frame={frame} />
           <Choice y={y3} text="取消三人同捆包" hover={frame >= S.driftEnd - 6} picked={frame >= S.pick} struck={0} collapse={0} frame={frame} />
-          <Consequence y={210} at={S.cons1} frame={frame} text="负 V币 追缴" out={c1} />
-          <Consequence y={290} at={S.cons1 + 9} frame={frame} text="账号封禁风险" out={c1} />
-          <Consequence y={210} at={S.cons2} frame={frame} text="客服扯皮 · 回复时间：∞" out={c2} />
-          <Consequence y={290} at={S.cons2 + 9} frame={frame} text="照样可能被追缴" out={c2} />
+          <Thought y={248} at={S.cons1} frame={frame} text="这笔已经预付" out={c1} />
+          <Thought y={234} at={S.cons2} frame={frame} text="就算能退……" detail={frame >= S.strike2 ? "邮件没发" : undefined} out={c2} />
           <Cursor
             x={cx + wob}
             y={cy + wob * 0.6}
@@ -202,8 +200,11 @@ const TILE_H = 300;
 const ROW1 = 168;
 const ROW2 = 498;
 const COLX = [150, 430, 710, 990];
-const DOOMED: CharId[] = ["sayori", "yuri", "natsuki"];
-const PALETTE: Record<CharId, string[]> = {
+const CONFIRM_DIALOG = { left: 460, top: 170, width: 1000, height: 560 };
+const CONFIRM_ACTIONS = { right: 56, top: 416 };
+const CONFIRM_BUTTON = { width: 300, height: 84 };
+const DOOMED: ClubMember[] = ["sayori", "yuri", "natsuki"];
+const PALETTE: Record<ClubMember, string[]> = {
   monika: ["#d0704a", "#ffe9dc", "#9b908a", "#4f6fb6"],
   sayori: ["#f6b398", "#e3283a", "#ffe9dc", "#9b908a", "#4f6fb6", "#6dbcff"],
   yuri: ["#6a3c9c", "#9a6cca", "#ffe9dc", "#9b908a", "#4f6fb6", "#c49cff"],
@@ -211,8 +212,9 @@ const PALETTE: Record<CharId, string[]> = {
 };
 
 /** A tile that glitches, shows the member as a chibi "file", then breaks into pixels. */
-const DoomedSlot: React.FC<{ who: CharId; x: number; at: number; frame: number }> = ({ who, x, at, frame }) => {
+const DoomedSlot: React.FC<{ who: ClubMember; x: number; at: number; frame: number }> = ({ who, x, at, frame }) => {
   const t = frame - at;
+  const chibi = ext07Path(`chibi-${who}.png`);
   if (t < 0) {
     return <LockerTile id={who} x={x} y={ROW1} w={TILE_W} h={TILE_H} />;
   }
@@ -291,9 +293,17 @@ const DoomedSlot: React.FC<{ who: CharId; x: number; at: number; frame: number }
             border: `2px solid ${C.red}`,
           }}
         >
-          <div style={{ position: "absolute", left: 16, top: 10 }}>
-            <Chibi who={who} height={280} frame={frame} />
-          </div>
+          {chibi ? (
+            <Img src={staticFile(chibi)} style={{
+              position: "absolute", left: 21, top: 8, width: TILE_W - 42, height: TILE_H - 43,
+              objectFit: "contain", objectPosition: "center bottom",
+              transform: `translateY(${Math.sin((t - 10) * 0.2) * 3}px)`,
+            }} />
+          ) : (
+            <div style={{ position: "absolute", left: 16, top: 10 }}>
+              <Chibi who={who} height={280} frame={frame} />
+            </div>
+          )}
           <div style={{ position: "absolute", left: 0, right: 0, top: ((t - 10) * 22) % TILE_H, height: 4, background: "rgba(255,60,90,0.8)", boxShadow: "0 0 12px #ff3c5a" }} />
           <div style={{ position: "absolute", left: 10, bottom: 8, fontFamily: F.mono, fontSize: 20, color: "#ff9aaa" }}>{who}.chr</div>
           {cover}
@@ -305,12 +315,16 @@ const DoomedSlot: React.FC<{ who: CharId; x: number; at: number; frame: number }
 };
 
 export const Deletion: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   const confirm = fade(frame, 0, 10, DELETION.lockerIn - 14, 12);
   const locker = fade(frame, DELETION.lockerIn, 14);
   const [cx, cy] = kf2(frame, [
     [0, 1400, 900],
-    [DELETION.confirmClick - 18, 1100, 616],
+    [
+      DELETION.confirmHover,
+      CONFIRM_DIALOG.left + CONFIRM_DIALOG.width - CONFIRM_ACTIONS.right - CONFIRM_BUTTON.width * 0.24,
+      CONFIRM_DIALOG.top + CONFIRM_ACTIONS.top + CONFIRM_BUTTON.height / 2,
+    ],
   ]);
   const toast = fade(frame, DELETION.refund, 10, DELETION.refund + 70, 12);
 
@@ -332,9 +346,11 @@ export const Deletion: React.FC = () => {
           {DOOMED.map((w, i) => (
             <DoomedSlot key={w} who={w} x={COLX[i + 1]} at={DELETION.del[i]} frame={frame} />
           ))}
-          <LockerTile id="miku" x={COLX[0]} y={ROW2} w={TILE_W} h={TILE_H} />
-          <LockerTile id="kafka" x={COLX[1]} y={ROW2} w={TILE_W} h={TILE_H} />
-          <LockerTile id="perlica" x={COLX[2]} y={ROW2} w={TILE_W} h={TILE_H} />
+          <AbsoluteFill style={{ opacity: 0.56 - fade(frame, DELETION.del[0], 18) * 0.14 }}>
+            <LockerTile id="miku" x={COLX[0]} y={ROW2} w={TILE_W - 36} h={TILE_H - 50} />
+            <LockerTile id="kafka" x={COLX[1]} y={ROW2} w={TILE_W - 36} h={TILE_H - 50} />
+            <LockerTile id="perlica" x={COLX[2]} y={ROW2} w={TILE_W - 36} h={TILE_H - 50} />
+          </AbsoluteFill>
           {/* deletion log */}
           <div
             style={{
@@ -353,7 +369,7 @@ export const Deletion: React.FC = () => {
               overflow: "hidden",
             }}
           >
-            <div style={{ color: "#6f7799", fontSize: 20, marginBottom: 12 }}>● ● ●  删除日志</div>
+            <div style={{ color: "#9fa8cb", fontSize: 20, marginBottom: 12 }}>● ● ●  删除日志 · 剧情演绎</div>
             {logLines
               .filter((l) => frame >= l.at)
               .map((l, i) => (
@@ -370,10 +386,7 @@ export const Deletion: React.FC = () => {
           <div
             style={{
               position: "absolute",
-              left: 460,
-              top: 170,
-              width: 1000,
-              height: 560,
+              ...CONFIRM_DIALOG,
               borderRadius: 24,
               background: "#1a1d2e",
               border: "2px solid #39406a",
@@ -387,7 +400,7 @@ export const Deletion: React.FC = () => {
             <div style={{ fontWeight: 900, fontSize: 58 }}>取消购买？</div>
             <div style={{ display: "flex", gap: 30, marginTop: 30, alignItems: "center" }}>
               <div style={{ width: 300, height: 131, borderRadius: 14, overflow: "hidden", flex: "none" }}>
-                <Img src={staticFile("img/card_bundle.png")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <Img src={staticFile(ext07Path("card-bundle.jpg") ?? "img/card_bundle.png")} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 8%" }} />
               </div>
               <div>
                 <div style={{ fontWeight: 700, fontSize: 36 }}>心跳文学部！三人同捆包</div>
@@ -398,14 +411,13 @@ export const Deletion: React.FC = () => {
                 </div>
               </div>
             </div>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 24, marginTop: 70 }}>
+            <div style={{ position: "absolute", ...CONFIRM_ACTIONS, display: "flex", gap: 24 }}>
               <div style={{ width: 220, height: 84, borderRadius: 14, border: "2px solid #4a5280", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32 }}>返回</div>
               <div
                 style={{
-                  width: 300,
-                  height: 84,
+                  ...CONFIRM_BUTTON,
                   borderRadius: 14,
-                  background: frame >= DELETION.confirmClick - 16 ? "#ff3b55" : "#d9283f",
+                  background: frame >= DELETION.confirmHover ? "#ff3b55" : "#d9283f",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",

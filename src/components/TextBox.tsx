@@ -1,8 +1,7 @@
 import React from "react";
-import { useCurrentFrame } from "remotion";
 import { ALL_LINES, BoxStyle, ResolvedLine, SPEAKER_NAME, SCENES, SCENE_START, revealSchedule } from "../timeline";
 import { C, F } from "../theme";
-import { clamp01, rnd, stepped } from "../lib/anim";
+import { clamp01, rnd, stepped, useTimelineFrame } from "../lib/anim";
 import { splitShadow } from "./Glitch";
 
 const BOX_W = 1380;
@@ -51,7 +50,7 @@ const boxTheme = (style: BoxStyle) => {
 };
 
 export const TextBox: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   const line = ALL_LINES.find((l) => frame >= l.start && frame < l.end);
   if (!line) return null;
 
@@ -206,7 +205,7 @@ const CHAPTER_COLORS: Record<string, { bg: string; fg: string; accent: string }>
 };
 
 export const ChapterTags: React.FC = () => {
-  const frame = useCurrentFrame();
+  const frame = useTimelineFrame();
   const items = SCENES.filter((s) => s.chapter).map((s) => ({ ...s.chapter!, start: SCENE_START[s.id] + s.chapter!.at }));
   const ch = items.find((c) => frame >= c.start && frame < c.start + 130);
   if (!ch) return null;

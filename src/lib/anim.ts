@@ -1,4 +1,8 @@
-import { Easing, interpolate, random } from "remotion";
+import { Easing, interpolate, random, useCurrentFrame } from "remotion";
+import { RENDER_FRAMES_PER_TICK } from "../timeline";
+
+/** Composition frames expressed as fractional ticks on the authored 30 Hz timeline. */
+export const useTimelineFrame = () => useCurrentFrame() / RENDER_FRAMES_PER_TICK;
 
 export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 

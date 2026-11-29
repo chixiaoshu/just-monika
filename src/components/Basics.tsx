@@ -163,9 +163,10 @@ export const Vignette: React.FC<{ strength?: number; color?: string }> = ({ stre
 );
 
 export const Grain: React.FC<{ frame: number; opacity?: number }> = ({ frame, opacity = 0.07 }) => {
-  const i = stepped(frame, 2) % 6;
-  const ox = Math.floor(rnd(`gx${frame}`, 0, 512));
-  const oy = Math.floor(rnd(`gy${frame}`, 0, 512));
+  const tick = stepped(frame, 3);
+  const i = tick % 6;
+  const ox = Math.floor(rnd(`gx${tick}`, 0, 512));
+  const oy = Math.floor(rnd(`gy${tick}`, 0, 512));
   return (
     <AbsoluteFill
       style={{

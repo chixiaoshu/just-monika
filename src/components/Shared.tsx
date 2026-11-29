@@ -4,7 +4,8 @@ import { C, F } from "../theme";
 import { clamp01, rnd } from "../lib/anim";
 import { OwnedStamp, VBuck } from "./Basics";
 import { LineBust, LineExpr, LineWho } from "./LineArt";
-import { genSrc, hasGen } from "../genAssets";
+import { ext07Path, genSrc, hasGen } from "../genAssets";
+import { RENDER_FRAMES_PER_TICK } from "../timeline";
 
 /* ------------------------------------------------------------ backgrounds */
 export const Paper: React.FC<{ tint?: string; lines?: boolean }> = ({ tint = "#fbf6f1", lines = true }) => (
@@ -92,7 +93,7 @@ export const ShopCard: React.FC<{
         ...style,
       }}
     >
-      <Img src={staticFile(`img/card_${kind}.png`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      <Img src={staticFile(ext07Path(`card-${kind}.jpg`) ?? `img/card_${kind}.png`)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 0%" }} />
       {/* repaint the bottom strip with our own Chinese labels */}
       <div
         style={{
@@ -146,12 +147,27 @@ export const ShopCard: React.FC<{
 
 /* ------------------------------------------------------------ locker tile */
 export type TileId = "monika" | "sayori" | "yuri" | "natsuki" | "miku" | "kafka" | "perlica";
+export type ClubMember = Extract<TileId, "monika" | "sayori" | "yuri" | "natsuki">;
+export const CLUB_MEMBERS: ClubMember[] = ["monika", "sayori", "yuri", "natsuki"];
+
+export const Turntable: React.FC<{ who: ClubMember; frame: number; style?: React.CSSProperties }> = ({ who, frame, style }) => {
+  const index = Math.min(155, Math.max(0, Math.round(frame * RENDER_FRAMES_PER_TICK)));
+  const file = index.toString().padStart(3, "0");
+  const animationFrame = ext07Path(`${who}/${file}.webp`);
+  return (
+    <Img
+      src={staticFile(animationFrame ?? `img/tile_${who}.png`)}
+      style={animationFrame ? style : { width: "100%", height: "88%", objectFit: "cover", objectPosition: "50% 0%" }}
+    />
+  );
+};
+
 const TILE_NAME: Record<TileId, string> = {
   monika: "莫妮卡",
   sayori: "纱世里",
   yuri: "优里",
   natsuki: "夏树",
-  miku: "初音未来",
+  miku: "初音未来·猫猫",
   kafka: "卡芙卡",
   perlica: "佩丽卡",
 };
@@ -167,9 +183,6 @@ const TILE_BG: Record<TileId, string> = {
 
 /** Generic bust silhouette for collab skins we don't depict. */
 const Silhouette: React.FC<{ id: TileId }> = ({ id }) => {
-  if (hasGen(`tile_${id}`)) {
-    return <Img src={genSrc(`tile_${id}`)} style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "86%", objectFit: "cover", objectPosition: "50% 0%" }} />;
-  }
   const hair = id === "miku" ? "M 30 70 C 10 120, 6 190, 18 236 L 38 236 C 34 180, 38 120, 52 86 Z M 170 70 C 190 120, 194 190, 182 236 L 162 236 C 166 180, 162 120, 148 86 Z" : id === "kafka" ? "M 46 70 C 36 110, 40 150, 52 176 L 64 160 Z M 154 70 C 164 110, 160 150, 148 176 L 136 160 Z" : "M 44 74 C 34 104, 36 132, 48 150 L 58 136 Z M 156 74 C 166 104, 164 132, 152 150 L 142 136 Z";
   return (
     <svg viewBox="0 0 200 240" style={{ position: "absolute", left: "8%", top: "8%", width: "84%", height: "92%" }}>
@@ -209,23 +222,29 @@ export const LockerTile: React.FC<{
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          flexDirection: "column",
+          gap: 6,
           color: "rgba(255,255,255,0.35)",
           fontFamily: F.ui,
           fontWeight: 700,
-          fontSize: 24,
-          letterSpacing: 3,
+          fontSize: Math.round(h * 0.085),
+          letterSpacing: 2,
           ...style,
         }}
       >
-        已移除
+        <span>{TILE_NAME[id]}</span>
+        <span style={{ opacity: 0.75 }}>已移除</span>
         {children}
       </div>
     );
   }
   const real = id === "monika" || id === "sayori" || id === "yuri" || id === "natsuki";
+  const key = `tile_${id}`;
+  const imagePath = ext07Path(`tile-${id}.${real ? "webp" : "jpg"}`) ?? (real ? `img/${key}.png` : undefined);
+  const image = !real && hasGen(key) ? genSrc(key) : imagePath && staticFile(imagePath);
   return (
     <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 16, overflow: "hidden", background: TILE_BG[id], boxShadow: "0 10px 24px rgba(0,0,0,0.35)", ...style }}>
-      {real ? <Img src={staticFile(`img/tile_${id}.png`)} style={{ width: "100%", height: "86%", objectFit: "cover", objectPosition: "50% 0%" }} /> : <Silhouette id={id} />}
+      {image ? <Img src={image} style={{ width: "100%", height: "86%", objectFit: "cover", objectPosition: "50% 0%" }} /> : <Silhouette id={id} />}
       <div
         style={{
           position: "absolute",
@@ -286,7 +305,7 @@ export const CrimsonFlash: React.FC<{ amount: number; seed?: string; frame: numb
         style={{
           opacity: amount * 0.5,
           backgroundImage: "repeating-linear-gradient(0deg, rgba(0,0,0,0.6) 0 2px, transparent 2px 5px)",
-          transform: `translateY(${rnd(`${seed}${frame}`, -4, 4)}px)`,
+          transform: `translateY(${rnd(`${seed}${Math.floor(frame)}`, -4, 4)}px)`,
         }}
       />
     </AbsoluteFill>

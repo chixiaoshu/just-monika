@@ -4,3 +4,6 @@ public/audio/
 .DS_Store
 *.log
 __pycache__/
+/assets/ext07/
+/assets/generated/ext07-*.png
+/public/img/ext07/

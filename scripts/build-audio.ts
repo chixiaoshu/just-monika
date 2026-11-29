@@ -244,8 +244,8 @@ function drone(t: number, dur: number, gain: number) {
   drone(at("error", ERROR.hit + 4), sec(SCENE_START.verify + VERIFY.dim - SCENE_START.error - ERROR.hit), 0.3);
   // file scan ticks
   for (let f = VERIFY.scanStart; f < VERIFY.scanEnd; f += 3) fx.add(at("verify", f), sfx("scanTick", rrange(-2, 2)), 0.1, rrange(-0.3, 0.3));
-  // the monika.chr line scrolls by: one wrong music-box note
-  const chrT = at("verify", VERIFY.scanStart + (VERIFY.scanEnd - VERIFY.scanStart) * VERIFY.chrLine);
+  // The verification fades into the fictional file entry.
+  const chrT = at("verify", VERIFY.dim + 5);
   const mb = musicBox(mtof(84.4), 2.4, 0.01);
   music.add(chrT, mb, 0.18);
   send(chrT, mb, 0.18, 0, 0.8);
